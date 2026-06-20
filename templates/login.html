@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - IoT Pipa Air</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        /* Desain Latar Belakang & Posisi Tengah */
+        body {
+            /* Gradien biru tema air */
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: Arial, sans-serif;
+            margin: 0;
+        }
+
+        /* Desain Kartu Login */
+        .login-card {
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            border: none;
+            overflow: hidden;
+        }
+
+        .login-header {
+            background-color: transparent;
+            border-bottom: none;
+            padding: 30px 20px 10px 20px;
+        }
+
+        .login-icon {
+            font-size: 3rem;
+            margin-bottom: 10px;
+        }
+
+        /* Desain Input dan Tombol */
+        .form-control {
+            border-radius: 8px;
+            padding: 12px 15px;
+            background-color: #f4f6f9;
+            border: 1px solid #dee2e6;
+        }
+
+        .form-control:focus {
+            background-color: #fff;
+            border-color: #2a5298;
+            box-shadow: 0 0 0 0.25rem rgba(42, 82, 152, 0.25);
+        }
+
+        .btn-login {
+            background-color: #2a5298;
+            border: none;
+            border-radius: 8px;
+            padding: 12px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-login:hover {
+            background-color: #1e3c72;
+            transform: translateY(-2px); /* Efek tombol terangkat saat di-hover */
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-11 col-md-6 col-lg-4">
+
+            <div class="card login-card">
+
+                <div class="card-header text-center login-header">
+                    <div class="login-icon">💧</div>
+                    <h4 class="fw-bold mb-0 text-dark">Sistem Proteksi</h4>
+                    <small class="text-muted">Pipa Air Berbasis IoT</small>
+                </div>
+
+                <div class="card-body p-4">
+
+                    {% if error %}
+                    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center" role="alert">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" class="bi bi-exclamation-triangle-fill me-2" viewBox="0 0 16 16">
+                            <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5zm.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/>
+                        </svg>
+                        <div>
+                            {{ error }}
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                    {% endif %}
+                    <form method="POST" action="">
+                        <div class="mb-3">
+                            <label class="form-label text-muted fw-bold small">Username</label>
+                            <input type="text" name="username" class="form-control" placeholder="Masukkan username" required>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label text-muted fw-bold small">Password</label>
+                            <input type="password" name="password" class="form-control" placeholder="Masukkan password" required>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-login w-100 text-white">
+                            LOGIN DASHBOARD
+                        </button>
+                    </form>
+                </div>
+
+            </div>
+
+            <div class="text-center mt-4 text-white-50 small">
+                &copy; 2026 Universitas Muhammadiyah Bandung
+            </div>
+
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Proteksi Pipa Air | UMB</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* CSS VARIABLE LIGHT & DARK MODE */
+        :root {
+            --sidebar-bg: #111827;
+            --primary: #3b82f6;
+            --bg-light: #f3f4f6;
+            --card-bg: #ffffff;
+            --text-main: #1f2937;
+            --text-sub: #6b7280;
+            --border-color: #e5e7eb;
+            --table-striped: #f9fafb;
+            --code-bg: #f1f5f9;
+        }
+        [data-theme="dark"] {
+            --sidebar-bg: #030712;
+            --primary: #3b82f6;
+            --bg-light: #0f172a;
+            --card-bg: #1e293b;
+            --text-main: #f3f4f6;
+            --text-sub: #9ca3af;
+            --border-color: #334155;
+            --table-striped: #1e293b;
+            --code-bg: #334155;
+        }
+
+        body { background-color: var(--bg-light); color: var(--text-main); font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; overflow-x: hidden; transition: background-color 0.3s, color 0.3s; }
+
+        /* TABEL & TEXT FIX */
+        .text-muted { color: var(--text-sub) !important; }
+        .table { color: var(--text-main) !important; border-color: var(--border-color); background-color: transparent !important; }
+        .table th, .table td { background-color: transparent !important; color: var(--text-main) !important; border-bottom: 1px solid var(--border-color) !important; vertical-align: middle; }
+        .table-striped>tbody>tr:nth-of-type(odd)>th,
+        .table-striped>tbody>tr:nth-of-type(odd)>td { background-color: var(--table-striped) !important; }
+        .code-bg { background-color: var(--code-bg) !important; color: var(--text-main) !important; }
+
+        /* UI/UX HEADER TAMBAHAN (NILAI PLUS) */
+        .gradient-text {
+            background: linear-gradient(135deg, var(--primary) 0%, #06b6d4 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+        [data-theme="dark"] .gradient-text {
+            background: linear-gradient(135deg, #60a5fa 0%, #22d3ee 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .pulse-icon {
+            animation: pulseIoT 2s infinite;
+        }
+        @keyframes pulseIoT {
+            0% { opacity: 1; }
+            50% { opacity: 0.4; color: #0ea5e9; }
+            100% { opacity: 1; }
+        }
+
+        /* ANIMASI BERKEDIP DARURAT UNTUK NOTIFIKASI BOCOR */
+        .blink-alert { animation: blinker 1.5s linear infinite; }
+        @keyframes blinker { 50% { opacity: 0.5; } }
+
+        /* SPLASH SCREEN STYLING */
+        #splash-screen {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background-color: #111827; z-index: 9999;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            color: white; transition: opacity 0.5s ease-out, visibility 0.5s;
+        }
+        .splash-loader { font-size: 4rem; color: var(--primary); animation: bounceWave 1.5s infinite ease-in-out; }
+        @keyframes bounceWave { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-20px) scale(0.9); color: #60a5fa; } }
+
+        /* Sidebar Styling */
+        .sidebar { width: 250px; background-color: var(--sidebar-bg); min-height: 100vh; position: fixed; color: #9ca3af; padding-top: 20px; transition: transform 0.3s ease-in-out; z-index: 1050; left: 0; top: 0; }
+        .sidebar-brand { color: white; font-size: 1.5rem; font-weight: bold; text-align: center; margin-bottom: 30px; }
+        .nav-link { color: #9ca3af; padding: 12px 20px; margin: 5px 15px; border-radius: 10px; font-weight: 500; cursor: pointer; transition: 0.3s; }
+        .nav-link:hover, .nav-link.active { background-color: var(--primary); color: white; }
+        .nav-link.text-danger:hover { background-color: #ef4444; color: white !important; }
+
+        /* Main Content & Cards */
+        .main-content { margin-left: 250px; padding: 30px; transition: margin-left 0.3s ease-in-out; }
+
+        .card-custom { border: 1px solid var(--border-color); border-radius: 16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); background: var(--card-bg); padding: 20px; height: 100%; transition: transform 0.2s, background-color 0.3s; position: relative; }
+        .card-custom:hover { transform: translateY(-3px); }
+        .icon-box { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; color: white; position: absolute; top: 15px; right: 15px; z-index: 10; }
+        .val-text { font-size: 1.8rem; font-weight: 700; color: var(--text-main); margin-top: 5px; text-align: center; }
+        .unit-text { font-size: 1rem; color: var(--text-sub); font-weight: 400; }
+
+        .chart-container { position: relative; height: 200px; width: 100%; }
+        .gauge-container { position: relative; height: 130px; width: 100%; margin-top: 15px; }
+
+        .turbine-spin { animation: spinAround 2s linear infinite; }
+        @keyframes spinAround { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        .page-section { display: none; animation: fadeIn 0.4s ease-out; }
+        .page-section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+
+        .profile-header { background: linear-gradient(135deg, #1e293b, #0f172a); color: white; border-radius: 12px; padding: 25px; margin-bottom: 20px; }
+
+        .form-switch .form-check-input { width: 3em; height: 1.5em; cursor: pointer; }
+        .switch-label-status { font-weight: bold; font-size: 1.2rem; margin-top: 5px; display: inline-block; transition: color 0.3s; }
+
+        .hamburger-btn { background: none; border: none; font-size: 1.5rem; color: var(--text-main); margin-right: 15px; cursor: pointer; padding: 0; display: none; }
+        .sidebar-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1040; transition: 0.3s; }
+
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.active-mobile { transform: translateX(0); }
+            .main-content { margin-left: 0; padding: 15px; }
+            .hamburger-btn { display: block; }
+            .sidebar-overlay.active { display: block; }
+            .top-header-container { flex-direction: column; align-items: flex-start !important; gap: 15px; }
+            .title-wrapper { display: flex; align-items: flex-start; width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="splash-screen">
+    <i class="fas fa-tint splash-loader mb-3"></i>
+    <h4 class="fw-bold">Sistem Proteksi Pipa Air IoT</h4>
+    <p class="text-muted small">Universitas Muhammadiyah Bandung</p>
+</div>
+
+<div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+<div class="sidebar">
+    <div class="sidebar-brand">
+        <i class="fas fa-tint text-primary mb-2" style="font-size: 2rem;"></i><br>
+        <span class="fs-5">Smart Water</span>
+    </div>
+    <a onclick="switchPage('dashboard')" class="nav-link active" id="nav-dashboard"><i class="fas fa-chart-bar me-2"></i> Dashboard</a>
+    <a onclick="switchPage('kontrol')" class="nav-link" id="nav-kontrol"><i class="fas fa-gamepad me-2"></i> Kontrol Panel</a>
+    <a onclick="switchPage('riwayat')" class="nav-link" id="nav-riwayat"><i class="fas fa-history me-2"></i> Riwayat Log</a>
+    <a onclick="switchPage('pengaturan')" class="nav-link" id="nav-pengaturan"><i class="fas fa-user-graduate me-2"></i> Profil & Sistem</a>
+
+    <div class="px-4 mt-4">
+        <button class="btn btn-outline-secondary btn-sm w-100 text-white" onclick="toggleTheme()">
+            <i class="fas fa-moon me-1"></i> Switch Mode
+        </button>
+    </div>
+
+    <div style="margin-top: 50px;"></div>
+    <a href="/logout" class="nav-link text-danger mt-5"><i class="fas fa-sign-out-alt me-2"></i> Logout</a>
+</div>
+
+<div class="main-content">
+    <div class="d-flex justify-content-between align-items-center mb-4 top-header-container">
+        <div class="title-wrapper">
+            <button class="hamburger-btn mt-1" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+            <div class="header-title">
+                <h2 class="mb-1 d-flex align-items-center" style="font-size: 1.8rem;">
+                    <div class="bg-primary bg-opacity-10 text-primary rounded p-2 me-3 shadow-sm d-none d-sm-flex align-items-center justify-content-center" style="width: 45px; height: 45px;">
+                        <i class="fas fa-shield-alt fs-4"></i>
+                    </div>
+                    <span class="gradient-text">Sistem Proteksi Pipa Air</span>
+                </h2>
+                <div class="d-flex align-items-center flex-wrap gap-2 mt-2">
+                    <span class="badge border border-primary text-primary px-2 py-1 rounded-pill shadow-sm" style="background-color: var(--card-bg); font-size: 0.75rem;">
+                        <i class="fas fa-microchip me-1 pulse-icon"></i> Berbasis IoT
+                    </span>
+                    <p class="mb-0 text-muted" style="font-size: 0.85rem; font-weight: 500;">
+                        <i class="fas fa-map-marker-alt me-1 text-danger"></i> Universitas Muhammadiyah Bandung
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="d-flex align-items-center gap-2 mt-2 mt-md-0">
+            <button class="btn btn-sm btn-light border me-2" onclick="toggleTheme()" id="theme-icon-btn"><i class="fas fa-moon"></i></button>
+            <span id="badge-koneksi" class="badge bg-warning text-dark rounded-pill px-3 py-2 shadow-sm">
+                <i class="fas fa-spinner fa-spin me-1"></i> Menunggu Data...
+            </span>
+        </div>
+    </div>
+
+    <div id="notifikasi-bocor-container" class="mb-4"></div>
+
+    <div id="page-dashboard" class="page-section active">
+        <h4 class="mb-3 text-primary fw-bold"><i class="fas fa-chart-line me-2"></i> Dashboard Utama</h4>
+
+        <div class="row g-4 mb-4">
+            <div class="col-md-4 col-12">
+                <div class="card-custom">
+                    <div class="icon-box bg-primary"><i class="fas fa-stopwatch"></i></div>
+                    <h6 class="text-muted fw-semibold">Tekanan Air</h6>
+                    <div class="gauge-container"><canvas id="pressureGauge"></canvas></div>
+                    <div class="val-text" id="val-pressure">0.0 <span class="unit-text">Bar</span></div>
+                </div>
+            </div>
+            <div class="col-md-4 col-6">
+                <div class="card-custom">
+                    <div class="icon-box bg-success"><i class="fas fa-fan" id="icon-flowin"></i></div>
+                    <h6 class="text-muted fw-semibold">Flow In</h6>
+                    <div class="gauge-container"><canvas id="flowInGauge"></canvas></div>
+                    <div class="val-text" id="val-flowin">0.0 <span class="unit-text">L/m</span></div>
+                </div>
+            </div>
+            <div class="col-md-4 col-6">
+                <div class="card-custom">
+                    <div class="icon-box bg-danger"><i class="fas fa-fan" id="icon-flowout"></i></div>
+                    <h6 class="text-muted fw-semibold">Flow Out</h6>
+                    <div class="gauge-container"><canvas id="flowOutGauge"></canvas></div>
+                    <div class="val-text" id="val-flowout">0.0 <span class="unit-text">L/m</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4 mb-4">
+            <div class="col-md-4">
+                <div class="card-custom text-center d-flex flex-column justify-content-between align-items-center" style="min-height: 140px;">
+                    <h6 class="text-muted mb-1">Status Kebocoran</h6>
+                    <h4 class="fw-bold text-secondary m-0" id="val-leak">-</h4>
+                    <button class="btn btn-sm btn-outline-danger py-1 px-3 mt-2 rounded-pill shadow-sm fw-bold" onclick="resetSistemESP()" style="font-size: 0.75rem;">
+                        <i class="fas fa-redo-alt me-1"></i> Reset Alat
+                    </button>
+                </div>
+            </div>
+            <div class="col-md-4"><div class="card-custom text-center d-flex flex-column justify-content-center"><h6 class="text-muted mb-2">Status Pompa</h6><h4 class="fw-bold text-secondary" id="val-pump">-</h4></div></div>
+            <div class="col-md-4"><div class="card-custom text-center d-flex flex-column justify-content-center"><h6 class="text-muted mb-2">Status Valve</h6><h4 class="fw-bold text-secondary" id="val-valve">-</h4></div></div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-6">
+                <div class="card-custom">
+                    <h6 class="fw-bold mb-3">Tren Grafik Tekanan</h6>
+                    <div class="chart-container"><canvas id="pressureChart"></canvas></div>
+                    <div class="text-center text-muted small mt-2 fw-semibold">Satuan Data: Bar</div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card-custom">
+                    <h6 class="fw-bold mb-3">Tren Grafik Aliran</h6>
+                    <div class="chart-container"><canvas id="flowChart"></canvas></div>
+                    <div class="text-center text-muted small mt-2 fw-semibold">Satuan Data: L/min (Liter per Menit)</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-kontrol" class="page-section">
+        <h4 class="mb-3 text-primary fw-bold"><i class="fas fa-sliders-h me-2"></i> Panel Kontrol Manual</h4>
+        <div class="row g-4">
+            <div class="col-md-6">
+                <div class="card-custom text-center py-5">
+                    <div class="icon-box bg-success float-none mx-auto mb-3"><i class="fas fa-pump-soap"></i></div>
+                    <h5 class="fw-bold mb-2">Sakelar Pompa Air Utama</h5>
+                    <p class="text-muted mb-4 small">Geser sakelar untuk menghidupkan/mematikan pompa secara langsung via MQTT</p>
+                    <div class="form-check form-switch d-inline-block">
+                        <input class="form-check-input" type="checkbox" role="switch" id="switch-pompa" onchange="handleSwitchControl('pompa', this)">
+                    </div>
+                    <br><span id="lbl-switch-pompa" class="switch-label-status text-muted">MATI (OFF)</span>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card-custom text-center py-5">
+                    <div class="icon-box bg-primary float-none mx-auto mb-3"><i class="fas fa-faucet"></i></div>
+                    <h5 class="fw-bold mb-2">Sakelar Solenoid Valve</h5>
+                    <p class="text-muted mb-4 small">Geser sakelar untuk membuka atau mengunci katup aliran air</p>
+                    <div class="form-check form-switch d-inline-block">
+                        <input class="form-check-input" type="checkbox" role="switch" id="switch-valve" onchange="handleSwitchControl('valve', this)">
+                    </div>
+                    <br><span id="lbl-switch-valve" class="switch-label-status text-muted">TERKUNCI (CLOSE)</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-riwayat" class="page-section">
+        <h4 class="mb-3 text-primary fw-bold"><i class="fas fa-history me-2"></i> Riwayat Database & Aktivitas Alat</h4>
+        <div class="card-custom table-responsive">
+            <table class="table table-striped table-hover mt-2">
+                <thead class="table-dark text-nowrap">
+                    <tr><th>Parameter Waktu</th><th>Tekanan (Bar)</th><th>Flow In (L/m)</th><th>Flow Out (L/m)</th><th>Status Riwayat Aktivitas</th></tr>
+                </thead>
+                <tbody id="history-table-body">
+                    <tr id="row-empty"><td colspan="5" class="text-center text-muted">Belum ada aktivitas terdeteksi...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="page-pengaturan" class="page-section">
+        <h4 class="mb-3 text-primary fw-bold"><i class="fas fa-id-card me-2"></i> Identitas & Spesifikasi</h4>
+        <div class="card-custom p-0 overflow-hidden">
+            <div class="profile-header text-center">
+                <i class="fas fa-user-circle fa-4x mb-2 text-primary"></i>
+                <h4 class="fw-bold mb-0">Irvan Satria Ramadhan</h4>
+                <p class="mb-0 text-white-50">NIM: 220101010</p>
+            </div>
+            <div class="p-4 table-responsive">
+                <table class="table table-borderless fs-6 m-0">
+                    <tr><td class="text-muted fw-semibold text-nowrap" style="width: 30%;">Program Studi</td><td>: Teknik Elektro</td></tr>
+                    <tr><td class="text-muted fw-semibold">Fakultas</td><td>: Sains & Teknologi</td></tr>
+                    <tr><td class="text-muted fw-semibold">Institusi</td><td>: Universitas Muhammadiyah Bandung</td></tr>
+                    <tr><td class="text-muted fw-semibold">Judul Skripsi</td><td>: Desain dan Implementasi Sistem Proteksi Pipa Air Berbasis IoT Menggunakan Multi Sensor dan Katup Otomatis</td></tr>
+                    <tr class="border-top"><td class="text-muted fw-semibold pt-3">Broker Jaringan MQTT</td><td class="pt-3">: <code class="code-bg p-1 rounded text-primary">broker.hivemq.com</code></td></tr>
+                    <tr><td class="text-muted fw-semibold">Protokol Server</td><td>: WebSockets Port 1883 / 5000 (Flask Bounded)</td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    window.addEventListener('DOMContentLoaded', () => {
+        setTimeout(() => {
+            const splash = document.getElementById('splash-screen');
+            splash.style.opacity = '0';
+            setTimeout(() => splash.style.display = 'none', 500);
+        }, 1800);
+    });
+
+    function toggleTheme() {
+        const currentTheme = document.documentElement.getAttribute('data-theme');
+        const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', newTheme);
+
+        const btnIcon = document.querySelector('#theme-icon-btn i');
+        btnIcon.className = newTheme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+
+        let textColor = newTheme === 'dark' ? '#9ca3af' : '#6b7280';
+        let gridColor = newTheme === 'dark' ? '#334155' : '#e5e7eb';
+
+        [pressureChart, flowChart].forEach(chart => {
+            if(chart.options.scales.x) { chart.options.scales.x.ticks.color = textColor; chart.options.scales.x.grid.color = gridColor; }
+            if(chart.options.scales.y) { chart.options.scales.y.ticks.color = textColor; chart.options.scales.y.grid.color = gridColor; }
+            chart.update('none');
+        });
+    }
+
+    function toggleSidebar() {
+        document.querySelector('.sidebar').classList.toggle('active-mobile');
+        document.querySelector('.sidebar-overlay').classList.toggle('active');
+    }
+
+    function switchPage(pageId) {
+        document.querySelectorAll('.page-section').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+        document.getElementById('page-' + pageId).classList.add('active');
+        document.getElementById('nav-' + pageId).classList.add('active');
+
+        if(window.innerWidth <= 768) {
+            document.querySelector('.sidebar').classList.remove('active-mobile');
+            document.querySelector('.sidebar-overlay').classList.remove('active');
+        }
+    }
+
+    function handleSwitchControl(device, switchEl) {
+        let action = device === 'pompa' ? (switchEl.checked ? "ON" : "OFF") : (switchEl.checked ? "OPEN" : "CLOSE");
+
+        if (device === 'pompa') {
+            const pumpLabel = document.getElementById('lbl-switch-pompa');
+            pumpLabel.innerText = switchEl.checked ? "AKTIF (ON)" : "MATI (OFF)";
+            pumpLabel.className = switchEl.checked ? "switch-label-status text-success" : "switch-label-status text-muted";
+        } else {
+            const valveLabel = document.getElementById('lbl-switch-valve');
+            valveLabel.innerText = switchEl.checked ? "TERBUKA (OPEN)" : "TERKUNCI (CLOSE)";
+            valveLabel.className = switchEl.checked ? "switch-label-status text-primary" : "switch-label-status text-muted";
+        }
+
+        fetch(`/control/${device}/${action}`).catch(() => {
+            alert("Gagal terhubung dengan backend! Perangkat mungkin sedang offline.");
+            switchEl.checked = !switchEl.checked;
+
+            if (device === 'pompa') {
+                const pumpLabel = document.getElementById('lbl-switch-pompa');
+                pumpLabel.innerText = switchEl.checked ? "AKTIF (ON)" : "MATI (OFF)";
+                pumpLabel.className = switchEl.checked ? "switch-label-status text-success" : "switch-label-status text-muted";
+            } else {
+                const valveLabel = document.getElementById('lbl-switch-valve');
+                valveLabel.innerText = switchEl.checked ? "TERBUKA (OPEN)" : "TERKUNCI (CLOSE)";
+                valveLabel.className = switchEl.checked ? "switch-label-status text-primary" : "switch-label-status text-muted";
+            }
+        });
+    }
+
+    function resetSistemESP() {
+        if(confirm("Kirim instruksi RESET ke perangkat keras ESP32?")) {
+            fetch('/control/esp/RESET')
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('notifikasi-bocor-container').innerHTML = "";
+                    alert("Instruksi Reset Berhasil Dikirim!");
+                })
+                .catch(err => alert("Gagal mengirim instruksi reset. Cek server Flask!"));
+        }
+    }
+
+    const baseGaugeOptions = { responsive: true, maintainAspectRatio: false, plugins: { tooltip: { enabled: false } } };
+    const pressureGaugeChart = new Chart(document.getElementById('pressureGauge').getContext('2d'), { type: 'doughnut', data: { datasets: [{ data: [0, 5], backgroundColor: ['#3b82f6', '#e5e7eb'], borderWidth: 0, circumference: 180, rotation: 270, cutout: '80%' }] }, options: baseGaugeOptions });
+    const flowInGaugeChart = new Chart(document.getElementById('flowInGauge').getContext('2d'), { type: 'doughnut', data: { datasets: [{ data: [0, 15], backgroundColor: ['#10b981', '#e5e7eb'], borderWidth: 0, circumference: 180, rotation: 270, cutout: '80%' }] }, options: baseGaugeOptions });
+    const flowOutGaugeChart = new Chart(document.getElementById('flowOutGauge').getContext('2d'), { type: 'doughnut', data: { datasets: [{ data: [0, 15], backgroundColor: ['#ef4444', '#e5e7eb'], borderWidth: 0, circumference: 180, rotation: 270, cutout: '80%' }] }, options: baseGaugeOptions });
+
+    const titikAwal = ['','','','','','','','','',''];
+    const dataNol = [0,0,0,0,0,0,0,0,0,0];
+    const pressureChart = new Chart(document.getElementById('pressureChart').getContext('2d'), { type: 'line', data: { labels: [...titikAwal], datasets: [{ label: 'Tekanan (Bar)', data: [...dataNol], borderColor: '#3b82f6', borderWidth: 2, fill: true, backgroundColor: 'rgba(59, 130, 246, 0.1)', pointRadius: 3, tension: 0.4 }] }, options: { scales: { y: { beginAtZero: true, max: 5 } }, animation: false, maintainAspectRatio: false } });
+    const flowChart = new Chart(document.getElementById('flowChart').getContext('2d'), { type: 'line', data: { labels: [...titikAwal], datasets: [ { label: 'Flow In', data: [...dataNol], borderColor: '#10b981', borderWidth: 2, pointRadius: 3, tension: 0.4 }, { label: 'Flow Out', data: [...dataNol], borderColor: '#ef4444', borderWidth: 2, pointRadius: 3, tension: 0.4 } ]}, options: { scales: { y: { beginAtZero: true, max: 15 } }, animation: false, maintainAspectRatio: false } });
+
+    let lastUpdateStamp = 0;
+    let timeSinceLastData = 0;
+    let isDeviceOffline = true;
+    let oldPumpStatus = "";
+    let oldValveStatus = "";
+    let wasBocorBefore = false;
+
+    // REAL-TIME AUTO UPDATE LOOP
+    setInterval(() => {
+        fetch('/get_data').then(res => res.json()).then(data => {
+            const badge = document.getElementById('badge-koneksi');
+            const timeNow = new Date().toLocaleTimeString('id-ID', { hour12: false });
+            const tableBody = document.getElementById('history-table-body');
+            const emptyRow = document.getElementById('row-empty');
+            const alertContainer = document.getElementById('notifikasi-bocor-container');
+
+            if (data.last_update > 0 && data.last_update !== lastUpdateStamp) {
+                lastUpdateStamp = data.last_update;
+                timeSinceLastData = 0;
+                isDeviceOffline = false;
+
+                badge.className = "badge bg-success rounded-pill px-3 py-2 shadow-sm";
+                badge.innerHTML = '<i class="fas fa-check-circle me-1"></i> Perangkat Terhubung';
+
+                document.getElementById('val-pressure').innerHTML = data.pressure.toFixed(1) + ' <span class="unit-text">Bar</span>';
+                document.getElementById('val-flowin').innerHTML = data.flow_in.toFixed(1) + ' <span class="unit-text">L/min</span>';
+                document.getElementById('val-flowout').innerHTML = data.flow_out.toFixed(1) + ' <span class="unit-text">L/min</span>';
+
+                const leakEl = document.getElementById('val-leak');
+                leakEl.innerText = data.leak_status;
+                leakEl.className = data.leak_status === 'BOCOR' ? 'fw-bold text-danger' : 'fw-bold text-success';
+
+                document.getElementById('val-pump').innerText = data.pump_status;
+                document.getElementById('val-valve').innerText = data.valve_status;
+
+                pressureGaugeChart.data.datasets[0].data = [data.pressure, Math.max(0, 5 - data.pressure)];
+                pressureGaugeChart.update('none');
+
+                flowInGaugeChart.data.datasets[0].data = [data.flow_in, Math.max(0, 15 - data.flow_in)];
+                flowInGaugeChart.update('none');
+
+                flowOutGaugeChart.data.datasets[0].data = [data.flow_out, Math.max(0, 15 - data.flow_out)];
+                flowOutGaugeChart.update('none');
+
+                const iconIn = document.getElementById('icon-flowin');
+                if (data.flow_in > 0.1) iconIn.classList.add('turbine-spin');
+                else iconIn.classList.remove('turbine-spin');
+
+                const iconOut = document.getElementById('icon-flowout');
+                if (data.flow_out > 0.1) iconOut.classList.add('turbine-spin');
+                else iconOut.classList.remove('turbine-spin');
+
+                const pumpSwitch = document.getElementById('switch-pompa');
+                const pumpLabel = document.getElementById('lbl-switch-pompa');
+                if (pumpSwitch.checked !== (data.pump_status === 'ON')) {
+                    pumpSwitch.checked = data.pump_status === 'ON';
+                    pumpLabel.innerText = data.pump_status === 'ON' ? "AKTIF (ON)" : "MATI (OFF)";
+                    pumpLabel.className = data.pump_status === 'ON' ? "switch-label-status text-success" : "switch-label-status text-muted";
+                }
+
+                const valveSwitch = document.getElementById('switch-valve');
+                const valveLabel = document.getElementById('lbl-switch-valve');
+                if (valveSwitch.checked !== (data.valve_status === 'OPEN')) {
+                    valveSwitch.checked = data.valve_status === 'OPEN';
+                    valveLabel.innerText = data.valve_status === 'OPEN' ? "TERBUKA (OPEN)" : "TERKUNCI (CLOSE)";
+                    valveLabel.className = data.valve_status === 'OPEN' ? "switch-label-status text-primary" : "switch-label-status text-muted";
+                }
+
+                if (data.leak_status === 'BOCOR') {
+                    if (!wasBocorBefore) {
+                        alertContainer.innerHTML = `
+                            <div class="alert alert-danger blink-alert border-2 shadow d-flex align-items-center mb-0 p-3" role="alert" style="border-radius:12px;">
+                                <i class="fas fa-exclamation-triangle fa-2x me-3 text-danger"></i>
+                                <div>
+                                    <h5 class="alert-heading fw-bold mb-1">ALARM KRITIS: Terdeteksi Kebocoran Pipa!</h5>
+                                    <p class="mb-0 small opacity-90">Metode Mass Balance mendeteksi deviasi debit air melampaui batas toleransi. Segera lakukan penutupan katup / perbaikan dan klik "Reset Alat" jika sudah aman.</p>
+                                </div>
+                            </div>`;
+                        wasBocorBefore = true;
+                    }
+                } else {
+                    if (wasBocorBefore) {
+                        alertContainer.innerHTML = "";
+                        wasBocorBefore = false;
+                    }
+                }
+
+                if(emptyRow) emptyRow.remove();
+
+                let logStatuses = [];
+                let trClass = "";
+
+                if (data.leak_status === 'BOCOR') {
+                    logStatuses.push('<span class="badge bg-danger shadow-sm"><i class="fas fa-exclamation-triangle"></i> BOCOR DETECTED</span>');
+                    trClass = "table-danger fw-bold";
+                }
+
+                if (oldPumpStatus !== "" && oldPumpStatus !== data.pump_status) {
+                    let pumpTxt = data.pump_status === 'ON' ? "Pompa dinyalakan" : "Pompa dimatikan";
+                    logStatuses.push(`<span class="badge bg-info text-dark shadow-sm"><i class="fas fa-toggle-on"></i> ${pumpTxt}</span>`);
+                    if (!trClass) trClass = "table-info";
+                }
+
+                if (oldValveStatus !== "" && oldValveStatus !== data.valve_status) {
+                    let valveTxt = data.valve_status === 'OPEN' ? "Valve dibuka" : "Valve ditutup";
+                    logStatuses.push(`<span class="badge bg-primary shadow-sm"><i class="fas fa-faucet"></i> ${valveTxt}</span>`);
+                    if (!trClass) trClass = "table-primary";
+                }
+
+                if (logStatuses.length === 0) {
+                    logStatuses.push('<span class="text-muted fw-bold">-</span>');
+                }
+
+                const newRow = `<tr class="${trClass}">
+                    <td>${timeNow}</td>
+                    <td>${data.pressure.toFixed(1)}</td>
+                    <td>${data.flow_in.toFixed(1)}</td>
+                    <td>${data.flow_out.toFixed(1)}</td>
+                    <td>${logStatuses.join(' ')}</td>
+                </tr>`;
+
+                tableBody.insertAdjacentHTML('afterbegin', newRow);
+
+                oldPumpStatus = data.pump_status;
+                oldValveStatus = data.valve_status;
+
+                pressureChart.data.labels.push(timeNow);
+                pressureChart.data.datasets[0].data.push(data.pressure);
+                flowChart.data.labels.push(timeNow);
+                flowChart.data.datasets[0].data.push(data.flow_in);
+                flowChart.data.datasets[1].data.push(data.flow_out);
+
+            } else {
+                timeSinceLastData += 2;
+                if (timeSinceLastData >= 6 || data.last_update === 0) {
+                    badge.className = "badge bg-danger rounded-pill px-3 py-2 shadow-sm";
+                    badge.innerHTML = '<i class="fas fa-exclamation-triangle me-1"></i> Terputus';
+
+                    document.getElementById('val-pressure').innerHTML = '0.0 <span class="unit-text">Bar</span>';
+                    document.getElementById('val-flowin').innerHTML = '0.0 <span class="unit-text">L/m</span>';
+                    document.getElementById('val-flowout').innerHTML = '0.0 <span class="unit-text">L/m</span>';
+                    document.getElementById('val-leak').innerText = 'OFFLINE';
+                    document.getElementById('val-leak').className = 'fw-bold text-secondary';
+                    document.getElementById('val-pump').innerText = '-';
+                    document.getElementById('val-valve').innerText = '-';
+
+                    document.getElementById('icon-flowin').classList.remove('turbine-spin');
+                    document.getElementById('icon-flowout').classList.remove('turbine-spin');
+
+                    alertContainer.innerHTML = "";
+                    wasBocorBefore = false;
+
+                    pressureGaugeChart.data.datasets[0].data = [0, 5]; pressureGaugeChart.update('none');
+                    flowInGaugeChart.data.datasets[0].data = [0, 15]; flowInGaugeChart.update('none');
+                    flowOutGaugeChart.data.datasets[0].data = [0, 15]; flowOutGaugeChart.update('none');
+
+                    if (!isDeviceOffline) {
+                        if(emptyRow) emptyRow.remove();
+                        tableBody.insertAdjacentHTML('afterbegin', `<tr class="table-warning"><td>${timeNow}</td><td>0.0</td><td>0.0</td><td>0.0</td><td><span class="badge bg-secondary">SYSTEM OFFLINE</span></td></tr>`);
+                        isDeviceOffline = true;
+                    }
+
+                    pressureChart.data.labels.push(timeNow); pressureChart.data.datasets[0].data.push(0);
+                    flowChart.data.labels.push(timeNow); flowChart.data.datasets[0].data.push(0); flowChart.data.datasets[1].data.push(0);
+                }
+            }
+
+            if (tableBody.children.length > 10) tableBody.lastElementChild.remove();
+            if (pressureChart.data.labels.length > 10) {
+                pressureChart.data.labels.shift(); pressureChart.data.datasets[0].data.shift();
+                flowChart.data.labels.shift(); flowChart.data.datasets[0].data.shift(); flowChart.data.datasets[1].data.shift();
+            }
+
+            pressureChart.update('none');
+            flowChart.update('none');
+
+        }).catch(err => console.log("Menunggu data masuk..."));
+    }, 2000);
+</script>
+</body>
+</html>
